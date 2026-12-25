@@ -62,7 +62,8 @@ export function courtView(html,id){
  const q=/◇([\s\S]+?)◇/.exec(body);
  const notes=body.split("\n").filter(l=>/^☞/.test(l)).map(l=>l.replace(/^☞\s*/,""));
  const hold=notes.filter(l=>/^대법원/.test(l)).pop()||"";
- return {id:String(id),title:m[1].replace(/^\s*(제목|판례속보)\s*:?\s*/,"").trim(),date:`${m[2]}-${m[3].padStart(2,"0")}-${m[4].padStart(2,"0")}`,no:c[1],result:res?res[0].replace(/\s/g,""):"",issue:q?q[1].replace(/\s*\n\s*/g," ").trim():"",fact:notes.length>1&&notes[0]!==hold?notes[0]:"",hold,
+ const low=notes.filter(l=>/^원심/.test(l)).pop()||"";
+ return {id:String(id),title:m[1].replace(/^\s*(제목|판례속보)\s*:?\s*/,"").trim(),date:`${m[2]}-${m[3].padStart(2,"0")}-${m[4].padStart(2,"0")}`,no:c[1],result:res?res[0].replace(/\s/g,""):"",issue:q?q[1].replace(/\s*\n\s*/g," ").trim():"",fact:notes.length>1&&notes[0]!==hold&&notes[0]!==low?notes[0]:"",low,hold,
   url:`https://www.scourt.go.kr/portal/news/NewsViewAction.work?seqnum=${id}&gubun=4`};
 }
 
