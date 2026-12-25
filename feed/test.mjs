@@ -7,7 +7,7 @@ test("금감원 목록",()=>{const r=fssList('<tr><th>제목</th></tr><tr><td>21
  assert.deepEqual(r,[{title:"실손보험 2024-01-01 절감",url:"https://www.fss.or.kr/fss/bbs/B0000188/view.do?nttId=250615&menuNo=200218",date:"2026-12-22"}])});
 test("뉴스 고르기",()=>{for(const t of ["내년 실손보험료 평균 9.2% 인상","대형 GA, 보험상품 비교·설명 형식적으로 하면 과태료 1000만원","분급제 앞둔 보험사, 같은 규제 다른 영업전략"])assert.ok(wanted(t),t);
  for(const t of ["[24일 보험주 마감시황] 12종목","보험저널 뉴스레터 [2026년 12월 24일]","이재유(롯데손해보험 수석)씨 장인상","KB라이프, 2027년 경영진 인사…전무 승진","출생아 두 자릿수 증가","AIA생명, 캠페인으로 6억 기부"])assert.ok(!wanted(t),t);
- assert.equal(topic("車보험 손해율 5개월 연속 개선"),"자동차");assert.equal(topic("실손보험료 부담 줄인다"),"실손·의료");assert.equal(topic("대법, 보험금 청구"),"보상·판결");assert.equal(topic("GA 수수료 개편"),"제도·설계사")});
+ assert.equal(topic("車보험 손해율 5개월 연속 개선"),"자동차");assert.equal(topic("실손보험료 부담 줄인다"),"실손·의료");assert.equal(topic("대법, 보험금 청구"),"보상·판결");assert.equal(topic("GA, 수수료 분급제 대비 계약관리 시급"),"제도·설계사");assert.equal(topic("보험약관 개정"),"보상·판결");assert.equal(topic("GA 수수료 개편"),"제도·설계사")});
 test("판례 고르기",()=>{assert.ok(insuranceCase("보험금채권에 질권을 설정한"));assert.ok(insuranceCase("책임보험금청구권을 대위"));assert.ok(insuranceCase("국민건강보험공단이 본인부담상한액을 초과하는 금액"));
  assert.ok(!insuranceCase("석탄산업법상 재해위로금 산정 시 산업재해보상보험법상의 평균임금"));assert.ok(!insuranceCase("의료인이 국민건강보험공단으로부터 요양급여비용을"))});
 const V=`<html><head><title>보험계약의 주계약 관련 사건[대법원 2026. 8. 13. 선고 중요판결] - 판례속보</title></head><body><a>이전글</a><table><tr><td>2026다200535 &nbsp; 보험금 (나) 파기환송(일부)<br><br>◇보험금 중 어느 하나를 청구한 경우<br>시효중단의 효력이 있는지(적극)◇<br><br>1. 법리<br>☞ 원고는 보험계약자임<br>☞ 원심은, 별개라고 봄<br>☞ 대법원은 위와 같은 법리를 설시하면서, 파기·환송함</td></tr></table></body></html>`;

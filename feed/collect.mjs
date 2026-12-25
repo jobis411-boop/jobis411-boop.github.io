@@ -5,14 +5,14 @@ import {rss,fssList,wanted,topic,courtList,courtView,insuranceCase,merge,kst} fr
 const OUT=new URL("./feed.json",import.meta.url),now=new Date(),stamp=kst(now).slice(0,19)+"+09:00",today=stamp.slice(0,10);
 const old=fs.existsSync(OUT)?JSON.parse(fs.readFileSync(OUT,"utf8")):{news:[],cases:[],skip:[],src:{}};
 const cut=kst(now-30*864e5).slice(0,10),wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function get(url){
+async function get(url,pause=3000){
  for(let i=0;;i++)try{
   const r=await fetch(url,{headers:{"User-Agent":"claim-helper-feed/1.0"},signal:AbortSignal.timeout(25000)});
   if(!r.ok)throw new Error("HTTP "+r.status);
   const b=await r.arrayBuffer(),peek=new TextDecoder("latin1").decode(b.slice(0,2000));
   const cs=(/charset=["']?([\w-]+)/i.exec(r.headers.get("content-type")||"")||/(?:charset|encoding)=["']?([\w-]+)/i.exec(peek)||[])[1]||"utf-8";
   return new TextDecoder(cs).decode(b);
- }catch(e){if(i>=2)throw e;await wait(3000*(i+1))}
+ }catch(e){if(i>=2)throw e;await wait(pause*(i+1))}
 }
 const host=(u,h)=>{try{const x=new URL(u);x.protocol="https:";return x.hostname===h||x.hostname.endsWith("."+h)?x.href:null}catch{return null}};
 const NEWS=[
@@ -42,12 +42,12 @@ await run("court","대법원 판례속보",async()=>{
   for(let p=1;p<=pages&&!why;p++){
    if(p>1)await wait(2500);
    // 검색어 '보험'은 이 누리집의 글자 방식(EUC-KR)으로 보낸다
-   const l=courtList(await get(`${C}NewsListAction.work?gubun=4&searchOption=&searchWord=%BA%B8%C7%E8&pageIndex=${p}`));
+   const l=courtList(await get(`${C}NewsListAction.work?gubun=4&searchOption=&searchWord=%BA%B8%C7%E8&pageIndex=${p}`,30000));
    if(!l.length)break;rows+=l.length;
    for(const {id} of l){if(have.has(id)||skip.has(id))continue;
     if(seen>=12){why="나머지는 다음에";break}
     have.add(id);seen++;await wait(2500);
-    const v=courtView(await get(`${C}NewsViewAction.work?seqnum=${id}&gubun=4`),id);
+    const v=courtView(await get(`${C}NewsViewAction.work?seqnum=${id}&gubun=4`,30000),id);
     if(!v)bad++;else if(insuranceCase(v.title+" "+v.issue)){cases.push(v);console.log(" ",v.date,v.no,v.result||"결과?",`쟁점 ${v.issue.length}자, 판단 ${v.hold.length}자`,v.title)}else skip.add(id)}
   }
   if(!why&&rows)full=true;
