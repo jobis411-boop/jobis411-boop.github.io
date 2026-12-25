@@ -34,19 +34,19 @@ for(const s of NEWS)await run(s.k,s.n,async()=>{
  use.forEach(x=>console.log(" ",x.date,topic(x.title),x.title));
  return `${all.length}건 중 ${use.length}건`;
 });
-// 대법원 누리집은 짧은 시간에 많이 열면 연결을 끊어서, 천천히 한 번에 조금씩 받고 남은 것은 다음 실행에서 이어 받는다
+// 대법원 누리집은 새로 연결할 때 자주 끊긴다. 한 연결을 이어 쓰도록 쉬는 시간을 짧게 두고(길면 연결이 닫힘), 남은 것은 다음 실행에서 이어 받는다
 let full=!!old.full;
 await run("court","대법원 판례속보",async()=>{
  const have=new Set(old.cases.map(x=>x.id)),pages=full?2:8,C="https://www.scourt.go.kr/portal/news/";let rows=0,bad=0,seen=0,why="";
  try{
   for(let p=1;p<=pages&&!why;p++){
-   if(p>1)await wait(2500);
+   if(p>1)await wait(800);
    // 검색어 '보험'은 이 누리집의 글자 방식(EUC-KR)으로 보낸다
    const l=courtList(await get(`${C}NewsListAction.work?gubun=4&searchOption=&searchWord=%BA%B8%C7%E8&pageIndex=${p}`,30000));
    if(!l.length)break;rows+=l.length;
    for(const {id} of l){if(have.has(id)||skip.has(id))continue;
-    if(seen>=12){why="나머지는 다음에";break}
-    have.add(id);seen++;await wait(2500);
+    if(seen>=20){why="나머지는 다음에";break}
+    have.add(id);seen++;await wait(800);
     const v=courtView(await get(`${C}NewsViewAction.work?seqnum=${id}&gubun=4`,30000),id);
     if(!v)bad++;else if(insuranceCase(v.title+" "+v.issue)){cases.push(v);console.log(" ",v.date,v.no,v.result||"결과?",`쟁점 ${v.issue.length}자, 판단 ${v.hold.length}자`,v.title)}else skip.add(id)}
   }
