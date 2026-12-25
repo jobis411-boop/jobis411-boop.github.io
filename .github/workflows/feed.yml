@@ -1,0 +1,33 @@
+name: 보험뉴스·판례 매일 받기
+on:
+  schedule: # 한국 시간 06:17, 12:17, 18:17
+    - cron: "17 21,3,9 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/feed.yml", "feed/*.mjs"]
+  pull_request: # 합치기 전에 받아지는지만 확인하고 올리지는 않는다
+    paths: [".github/workflows/feed.yml", "feed/*.mjs"]
+permissions:
+  contents: write
+  pages: write
+concurrency: {group: "feed-${{ github.event_name == 'pull_request' }}"}
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - run: node --test feed/test.mjs
+      - run: node feed/collect.mjs
+      - name: 올리기
+        if: github.event_name != 'pull_request'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add feed/feed.json
+          git commit -m "보험뉴스·판례 자동 갱신"
+          for i in 1 2 3 4; do git push && break; [ $i = 4 ] && exit 1; sleep 5; git pull --rebase; done
+          # 이 방식으로 올린 파일은 앱에 저절로 반영되지 않아 반영을 따로 요청한다
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
