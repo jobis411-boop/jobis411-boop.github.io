@@ -31,24 +31,33 @@ for(const s of NEWS)await run(s.k,s.n,async()=>{
  const all=s.p(await get(s.u));if(!all.length)throw new Error("글을 하나도 읽지 못함");
  const use=all.map(x=>({...x,url:host(x.url,s.h)})).filter(x=>x.url&&x.date>=cut&&x.date<=today&&wanted(x.title));
  for(const x of use)news.push({title:x.title,url:x.url,date:x.date,from:s.n,...(s.off?{off:1}:{}),topic:topic(x.title)});
+ use.forEach(x=>console.log(" ",x.date,topic(x.title),x.title));
  return `${all.length}건 중 ${use.length}건`;
 });
+// 대법원 누리집은 짧은 시간에 많이 열면 연결을 끊어서, 천천히 한 번에 조금씩 받고 남은 것은 다음 실행에서 이어 받는다
+let full=!!old.full;
 await run("court","대법원 판례속보",async()=>{
- const have=new Set(old.cases.map(x=>x.id)),pages=old.cases.length?2:8;let rows=0,bad=0;
- for(let p=1;p<=pages;p++){
-  // 검색어 '보험'은 이 누리집의 글자 방식(EUC-KR)으로 보낸다
-  const l=courtList(await get(`https://www.scourt.go.kr/portal/news/NewsListAction.work?gubun=4&searchOption=&searchWord=%BA%B8%C7%E8&pageIndex=${p}`));
-  if(!l.length)break;rows+=l.length;
-  for(const {id} of l){if(have.has(id)||skip.has(id))continue;have.add(id);await wait(700);
-   const v=courtView(await get(`https://www.scourt.go.kr/portal/news/NewsViewAction.work?seqnum=${id}&gubun=4`),id);
-   if(!v)bad++;else if(insuranceCase(v.title+" "+v.issue))cases.push(v);else skip.add(id)}
- }
+ const have=new Set(old.cases.map(x=>x.id)),pages=full?2:8,C="https://www.scourt.go.kr/portal/news/";let rows=0,bad=0,seen=0,why="";
+ try{
+  for(let p=1;p<=pages&&!why;p++){
+   if(p>1)await wait(2500);
+   // 검색어 '보험'은 이 누리집의 글자 방식(EUC-KR)으로 보낸다
+   const l=courtList(await get(`${C}NewsListAction.work?gubun=4&searchOption=&searchWord=%BA%B8%C7%E8&pageIndex=${p}`));
+   if(!l.length)break;rows+=l.length;
+   for(const {id} of l){if(have.has(id)||skip.has(id))continue;
+    if(seen>=12){why="나머지는 다음에";break}
+    have.add(id);seen++;await wait(2500);
+    const v=courtView(await get(`${C}NewsViewAction.work?seqnum=${id}&gubun=4`),id);
+    if(!v)bad++;else if(insuranceCase(v.title+" "+v.issue)){cases.push(v);console.log(" ",v.date,v.no,v.result||"결과?",`쟁점 ${v.issue.length}자, 판단 ${v.hold.length}자`,v.title)}else skip.add(id)}
+  }
+  if(!why&&rows)full=true;
+ }catch(e){if(!rows)throw e;why="중간에 끊김: "+(e.cause?.code||e.message)}
  if(!rows)throw new Error("목록을 읽지 못함");
- if(bad)console.log("읽지 못한 판례",bad);
- if(bad&&!cases.length)throw new Error("새 판례 내용을 읽지 못함");
- return `목록 ${rows}건, 새로 담은 판례 ${cases.length}건`;
+ if(bad&&!cases.length)throw new Error(`새 판례 ${bad}건의 내용을 읽지 못함`);
+ if(why.startsWith("중간")&&seen&&!cases.length)throw new Error(why);
+ return `목록 ${rows}건, 새로 담은 판례 ${cases.length}건${bad?`, 읽지 못한 판례 ${bad}건`:""}${why?` (${why})`:""}`;
 });
-const out={at:stamp,src,news:merge(old.news,news.map(x=>({...x,seen:stamp})),"url",x=>x.date>=cut,400),cases:merge(old.cases,cases,"id",()=>true,120),skip:[...skip].slice(-300)};
+const out={at:stamp,src,news:merge(old.news,news.map(x=>({...x,seen:stamp})),"url",x=>x.date>=cut,400),cases:merge(old.cases,cases,"id",()=>true,120),skip:[...skip].slice(-300),full};
 // 처음 본 시각은 그대로 둔다
 const first=new Map(old.news.map(x=>[x.url,x.seen]));out.news.forEach(x=>{x.seen=first.get(x.url)||x.seen});
 if(!Object.values(src).some(s=>s.ok===stamp)){console.error("모든 출처에서 받지 못해 이전 자료를 그대로 둡니다");process.exit(1)}
